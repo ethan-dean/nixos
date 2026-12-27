@@ -11,5 +11,17 @@
       gnomeExtensions.rounded-window-corners-reborn
     ];
     programs.dconf.enable = true;
+    programs.dconf.profiles.user.databases = [
+      {
+        settings = {
+          "org/gnome/shell" = {
+            disable-user-extensions = false;
+            enabled-extensions = [
+              pkgs.gnomeExtensions.rounded-window-corners-reborn.extensionUuid
+            ];
+          };
+        };
+      }
+    ];
   };
 }

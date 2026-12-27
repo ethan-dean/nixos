@@ -6,12 +6,34 @@ set -euo pipefail
 
 CONFIG_DIR="/etc/nixos"
 LOG_FILE="/tmp/nixos-switch.log"
+SKIP_VI=false
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -s|--skip-vi)
+      SKIP_VI=true
+      shift
+      ;;
+    -h|--help)
+      echo "Usage: rebuild [-s|--skip-vi]"
+      echo "  -s, --skip-vi  Skip opening vi and rebuild existing changes in ${CONFIG_DIR}"
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      echo "Usage: rebuild [-s|--skip-vi]" >&2
+      exit 1
+      ;;
+  esac
+done
 
 pushd "$CONFIG_DIR" > /dev/null
 trap 'popd > /dev/null' EXIT
 
-# Open /etc/nixos in vi
-vi .
+# Open /etc/nixos in vi unless skipped
+if [[ "$SKIP_VI" == false ]]; then
+  vi .
+fi
 
 # Early return if no .nix files were modified or added
 if git diff --quiet -- '*.nix' \
