@@ -125,7 +125,7 @@
           "class_g = 'Xfce4-panel'"
           "window_type = 'dock'"
           "window_type = 'desktop'"
-          "_GTK_FRAME_EXTENTS@:c"
+          "_GTK_FRAME_EXTENTS@"
         ];
         settings = {
           corner-radius = 12;
@@ -143,9 +143,9 @@
           };
           blur-background-exclude = [
             "window_type = 'desktop'"
-            "_GTK_FRAME_EXTENTS@:c"
+            "_GTK_FRAME_EXTENTS@"
           ];
-          detect-rounded-corners = true;
+          detect-rounded-corners = false;
           detect-client-opacity = true;
           use-damage = true;
         };
