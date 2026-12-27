@@ -6,7 +6,7 @@
 
   outputs = inputs: {
 
-    nixosConfigurations."ethan-pc" = inputs.nixpkgs.lib.nixosSystem {
+    nixosConfigurations.ethan = inputs.nixpkgs.lib.nixosSystem {
       modules = [
         { nix.settings.experimental-features = ["nix-command" "flakes"]; }
         ./configuration.nix
