@@ -2,13 +2,13 @@
 
 
 {
-  imports = [ ./hardware-configuration.nix ];
+  imports = [ ./hardware-configuration.home-pc.nix ];
 
   boot.loader.grub.enable = true;
   boot.loader.grub.device = "/dev/sdb";
   boot.loader.grub.useOSProber = true;
 
-  networking.hostName = "ethan-pc";
+  networking.hostName = "ethan";
   networking.networkmanager.enable = true;
 
   time.timeZone = "America/New_York";

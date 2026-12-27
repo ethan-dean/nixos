@@ -7,6 +7,3 @@ result-*
 
 # Ignore NixOS interactive test driver history
 **/.nixos-test-history
-
-# Ignore hardware specific output, just use defaults from install
-hardware-configuration.nix
