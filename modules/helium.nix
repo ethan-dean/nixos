@@ -10,7 +10,10 @@
       enable = true;
 
       # Command-line flags passed to Helium on every launch
-      flags = [ ];
+      flags = [
+        # Avoid Wayland subsurface/shader glitches with rounded-window-corners-reborn
+        "--ozone-platform=x11"
+      ];
 
       # Chromium enterprise policies written to /etc/chromium/policies/managed/
       policies = {
