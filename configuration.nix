@@ -2,7 +2,10 @@
 
 
 {
-  imports = [ ./hardware-configuration.home-pc.nix ];
+  imports = [ 
+    ./hardware-configuration.nix
+    ./hardware-configuration.home-pc.nix
+   ];
 
   boot.loader.grub.enable = true;
   boot.loader.grub.device = "/dev/sdb";
