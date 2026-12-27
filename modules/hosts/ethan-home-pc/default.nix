@@ -6,7 +6,7 @@
       # Shared modules
       config.flake.modules.nixos.base
       config.flake.modules.nixos.audio
-      config.flake.modules.nixos.xfce
+      config.flake.modules.nixos.pantheon
       config.flake.modules.nixos.input
       config.flake.modules.nixos.home-manager
       config.flake.modules.nixos.user-deane
