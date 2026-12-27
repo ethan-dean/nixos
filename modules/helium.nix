@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
 
 {
   flake.modules.nixos.helium = {
@@ -32,5 +32,22 @@
         # "HardwareAccelerationModeEnabled" = false;
       };
     };
+
+    home-manager.sharedModules = [
+      config.flake.modules.homeManager.helium
+    ];
+  };
+
+  flake.modules.homeManager.helium = { lib, pkgs, ... }: {
+    # Declaratively enable "Use system title bar and borders" so Helium drops
+    # its client-side shadow margin (_GTK_FRAME_EXTENTS) and gets clean rounded
+    # corners from the compositor.
+    home.activation.heliumSystemTitleBar = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      prefs="$HOME/.config/net.imput.helium/Default/Preferences"
+      if [ -f "$prefs" ]; then
+        tmp="$(mktemp)"
+        ${pkgs.jq}/bin/jq '.browser.custom_chrome_frame = false' "$prefs" > "$tmp" && mv "$tmp" "$prefs"
+      fi
+    '';
   };
 }
