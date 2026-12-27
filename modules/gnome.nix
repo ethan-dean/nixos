@@ -7,7 +7,9 @@
     environment.gnome.excludePackages = with pkgs; [
       epiphany # Removes GNOME Web
     ];
-
+    environment.systemPackages = with pkgs; [
+      gnomeExtensions.rounded-window-corners-reborn
+    ];
     programs.dconf.enable = true;
   };
 }
