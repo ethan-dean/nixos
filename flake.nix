@@ -1,6 +1,22 @@
 {
+  description = "Dendritic Nix configuration for NixOS, Home Manager, and future nix-darwin hosts";
+
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
+
+    flake-parts.url = "github:hercules-ci/flake-parts";
+    import-tree.url = "github:vic/import-tree";
+
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Uncomment when adding a macOS host:
+    # nix-darwin = {
+    #   url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
+    #   inputs.nixpkgs.follows = "nixpkgs";
+    # };
 
     # External Packages
     pkg-helium = {
@@ -9,15 +25,7 @@
     };
   };
 
-  outputs = inputs: {
-    nixosConfigurations.ethan = inputs.nixpkgs.lib.nixosSystem {
-      specialArgs = { inherit inputs; };
-      modules = [
-        { nix.settings.experimental-features = [ "nix-command" "flakes" ]; }
-        ./configuration.nix
-        ./external-packages.nix
-      ];
-    };
-  };
+  outputs = inputs:
+    inputs.flake-parts.lib.mkFlake { inherit inputs; }
+      (inputs.import-tree ./modules);
 }
-

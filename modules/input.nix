@@ -1,0 +1,35 @@
+{ ... }:
+
+{
+  flake.modules.nixos.input = {
+    services.xserver.xkb = {
+      layout = "us";
+      variant = "";
+      options = "ctrl:nocaps";
+    };
+    console.useXkbConfig = true;
+
+    services.libinput = {
+      enable = true;
+      touchpad.naturalScrolling = true;
+      mouse.naturalScrolling = true;
+    };
+
+    programs.dconf.profiles.user.databases = [
+      {
+        lockAll = true;
+        settings = {
+          "org/gnome/desktop/input-sources" = {
+            xkb-options = [ "ctrl:nocaps" ];
+          };
+          "org/gnome/desktop/peripherals/touchpad" = {
+            natural-scroll = true;
+          };
+          "org/gnome/desktop/peripherals/mouse" = {
+            natural-scroll = true;
+          };
+        };
+      }
+    ];
+  };
+}

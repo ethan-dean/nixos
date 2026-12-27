@@ -1,0 +1,31 @@
+{ config, inputs, ... }:
+
+{
+  flake.nixosConfigurations.ethan-home-pc = inputs.nixpkgs.lib.nixosSystem {
+    modules = [
+      # Shared modules
+      config.flake.modules.nixos.base
+      config.flake.modules.nixos.audio
+      config.flake.modules.nixos.gnome
+      config.flake.modules.nixos.input
+      config.flake.modules.nixos.home-manager
+      config.flake.modules.nixos.user-deane
+      config.flake.modules.nixos.helium
+
+      # Host-specific configuration
+      ./_hardware-configuration.nix
+      ./_hardware-extras.nix
+      {
+        networking.hostName = "ethan-home-pc";
+
+        boot.loader.grub = {
+          enable = true;
+          device = "/dev/sdb";
+          useOSProber = true;
+        };
+
+        system.stateVersion = "26.11";
+      }
+    ];
+  };
+}
