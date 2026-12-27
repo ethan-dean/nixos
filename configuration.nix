@@ -100,5 +100,5 @@
   # Or disable the firewall altogether.
   # networking.firewall.enable = false;
 
-  system.stateVersion = "26.11"; # Did you read the comment?
+  system.stateVersion = "26.11";
 }
