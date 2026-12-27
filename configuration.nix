@@ -27,6 +27,9 @@
 
   services.displayManager.gdm.enable = true;
   services.desktopManager.gnome.enable = true;
+  environment.gnome.excludePackages = with pkgs; [
+    epiphany # Removes GNOME Web
+  ];
 
   # Keyboards + Mouse + Touchpad Options
   services.xserver.xkb = {
