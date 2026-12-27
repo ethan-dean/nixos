@@ -7,6 +7,7 @@ set -euo pipefail
 CONFIG_DIR="/etc/nixos"
 LOG_FILE="/tmp/nixos-switch.log"
 SKIP_VI=false
+NO_FLAKE_UPDATE=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -14,14 +15,19 @@ while [[ $# -gt 0 ]]; do
       SKIP_VI=true
       shift
       ;;
+    -n|--no-flake-update)
+      NO_FLAKE_UPDATE=true
+      shift
+      ;;
     -h|--help)
-      echo "Usage: rebuild [-s|--skip-vi]"
-      echo "  -s, --skip-vi  Skip opening vi and rebuild existing changes in ${CONFIG_DIR}"
+      echo "Usage: rebuild [-s|--skip-vi] [-n|--no-flake-update]"
+      echo "  -s, --skip-vi          Skip opening vi and rebuild existing changes in ${CONFIG_DIR}"
+      echo "  -n, --no-flake-update  Skip the nix flake update prompt (defaults to No)"
       exit 0
       ;;
     *)
       echo "Unknown option: $1" >&2
-      echo "Usage: rebuild [-s|--skip-vi]" >&2
+      echo "Usage: rebuild [-s|--skip-vi] [-n|--no-flake-update]" >&2
       exit 1
       ;;
   esac
@@ -78,8 +84,11 @@ rebuild_and_commit() {
   gen=$(nixos-rebuild list-generations | awk '/current|True/ {print $1; exit}')
   gen="${gen:-unknown}"
 
-  # Commit changes on successful build
+  # Commit and push changes on successful build
   git commit -m "Config ${gen} ${timestamp}"
+  if ! git push; then
+    echo "Warning: git push failed (commit saved locally)." >&2
+  fi
 
   # Send desktop notification if notify-send is available
   if command -v notify-send > /dev/null; then
@@ -89,7 +98,11 @@ rebuild_and_commit() {
 
 rebuild_and_commit "NixOS"
 
-# Optionally update flake inputs (defaults to No on Enter)
+# Optionally update flake inputs (defaults to No on Enter, non-TTY, or -n)
+if [[ "$NO_FLAKE_UPDATE" == true ]] || [[ ! -t 0 ]]; then
+  exit 0
+fi
+
 echo ""
 read -r -p "Update flake inputs with nix flake update? (y/N) " reply
 if [[ "$reply" =~ ^[Yy]([Ee][Ss])?$ ]]; then

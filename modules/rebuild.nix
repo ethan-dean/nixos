@@ -28,5 +28,19 @@ in
     home-manager.sharedModules = [
       config.flake.modules.homeManager.rebuild
     ];
+
+    # Allow passwordless sudo for nixos-rebuild so `rebuild -s -n` works non-interactively
+    # (Note: since /etc/nixos is user-writable, this is effectively root-equivalent for wheel/deane.)
+    security.sudo.extraRules = [
+      {
+        users = [ "deane" ];
+        commands = [
+          {
+            command = "/run/current-system/sw/bin/nixos-rebuild";
+            options = [ "NOPASSWD" ];
+          }
+        ];
+      }
+    ];
   };
 }
