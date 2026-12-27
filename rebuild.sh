@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Based on https://gist.github.com/0atman/1a5133b842f929ba4c1e195ee67599d5
+# Edits /etc/nixos in vi, formats (if alejandra is installed), rebuilds the
+# flake, and commits changes to git on a successful build.
+set -euo pipefail
+
+CONFIG_DIR="/etc/nixos"
+LOG_FILE="/tmp/nixos-switch.log"
+
+pushd "$CONFIG_DIR" > /dev/null
+trap 'popd > /dev/null' EXIT
+
+# Open /etc/nixos in vi
+vi .
+
+# Early return if no .nix files were modified or added
+if git diff --quiet -- '*.nix' \
+  && git diff --cached --quiet -- '*.nix' \
+  && [ -z "$(git ls-files --others --exclude-standard -- '*.nix')" ]; then
+  echo "No changes detected, exiting."
+  exit 0
+fi
+
+# Autoformat .nix files if alejandra is installed
+if command -v alejandra > /dev/null; then
+  alejandra . > /dev/null || {
+    echo "Formatting failed!"
+    exit 1
+  }
+fi
+
+# Show changes
+git diff -U0 '*.nix'
+
+# Stage all changes so new dendritic modules are visible to the flake
+git add -A
+
+rebuild_and_commit() {
+  local label="${1:-NixOS}"
+  echo "${label} Rebuilding..."
+
+  # Rebuild and log output; on failure, print only colored error lines and exit without committing
+  if ! sudo nixos-rebuild switch --flake . &> "$LOG_FILE"; then
+    echo ""
+    echo "Rebuild failed! Errors (full log in ${LOG_FILE}):"
+    grep --color=auto -i error "$LOG_FILE" || true
+    if command -v notify-send > /dev/null; then
+      notify-send -u critical -e "${label} Rebuild Failed!" --icon=dialog-error
+    fi
+    exit 1
+  fi
+
+  # Get version number and timestamp for the commit message
+  local timestamp gen
+  timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+  gen=$(nixos-rebuild list-generations | awk '/current|True/ {print $1; exit}')
+  gen="${gen:-unknown}"
+
+  # Commit changes on successful build
+  git commit -m "Config ${gen} ${timestamp}"
+
+  # Send desktop notification if notify-send is available
+  if command -v notify-send > /dev/null; then
+    notify-send -e "${label} Rebuilt OK!" --icon=software-update-available
+  fi
+}
+
+rebuild_and_commit "NixOS"
+
+# Optionally update flake inputs (defaults to No on Enter)
+echo ""
+read -r -p "Update flake inputs with nix flake update? (y/N) " reply
+if [[ "$reply" =~ ^[Yy]([Ee][Ss])?$ ]]; then
+  nix flake update
+
+  if git diff --quiet -- flake.lock; then
+    echo "Flake inputs are already up to date."
+    exit 0
+  fi
+
+  git add flake.lock
+  rebuild_and_commit "NixOS (flake update)"
+fi

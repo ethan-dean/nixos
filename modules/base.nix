@@ -27,6 +27,7 @@
       vim
       wget
       git
+      cowsay
     ];
   };
 
