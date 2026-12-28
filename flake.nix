@@ -19,11 +19,6 @@
     # };
 
     # External Packages
-    pkg-helium = {
-      url = "github:oxcl/nix-flake-helium-browser";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     pkg-ardia = {
       url = "github:ardia-browser/ardia";
       inputs.nixpkgs.follows = "nixpkgs";

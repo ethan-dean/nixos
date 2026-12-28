@@ -143,26 +143,6 @@
         "type": "github"
       }
     },
-    "pkg-helium": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797604894,
-        "narHash": "sha256-gfy0WLkhKqyWZ35ar75zTik7xpjmbXxo1ZGZ1Xa2Rjk=",
-        "owner": "oxcl",
-        "repo": "nix-flake-helium-browser",
-        "rev": "9db24f88937943a467cf628b225264df0947555b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "oxcl",
-        "repo": "nix-flake-helium-browser",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "flake-parts": "flake-parts",
@@ -170,8 +150,7 @@
         "import-tree": "import-tree",
         "nixpkgs": "nixpkgs",
         "pkg-ardia": "pkg-ardia",
-        "pkg-claude-code": "pkg-claude-code",
-        "pkg-helium": "pkg-helium"
+        "pkg-claude-code": "pkg-claude-code"
       }
     },
     "systems": {

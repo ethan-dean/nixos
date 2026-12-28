@@ -10,7 +10,6 @@
       config.flake.modules.nixos.input
       config.flake.modules.nixos.home-manager
       config.flake.modules.nixos.user-deane
-      config.flake.modules.nixos.helium
       config.flake.modules.nixos.ardia
       config.flake.modules.nixos.spotify
       config.flake.modules.nixos.claude-code
