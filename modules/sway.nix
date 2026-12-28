@@ -4,11 +4,14 @@
   # A second login session next to the desktop, standing in for AeroSpace.
   # Keybinds follow aerospace/aerospace.toml in the dotfiles repo: its alt is
   # $alt here, and macOS's cmd is $cmd.
-  flake.modules.nixos.sway = {
+  flake.modules.nixos.sway = { pkgs, ... }: {
     programs.sway = {
       enable = true;
       wrapperFeatures.gtk = true;
     };
+
+    # The icons in the menu bar
+    fonts.packages = [ pkgs.nerd-fonts.symbols-only ];
 
     home-manager.sharedModules = [
       config.flake.modules.homeManager.sway
@@ -75,14 +78,35 @@
         exec ${lib.getExe nwg-dock} -x -i 40 -nows -lp start -c ${lib.getExe pkgs.fuzzel}
       '';
 
-      powerMenu = pkgs.writeShellScript "sway-power-menu" ''
-        exec swaynag -t warning -m 'Power' \
-          -Z 'Lock' 'swaylock -f -c 000000' \
-          -Z 'Log out' 'swaymsg exit' \
-          -Z 'Suspend' 'systemctl suspend' \
-          -Z 'Restart' 'systemctl reboot' \
-          -Z 'Shut down' 'systemctl poweroff'
+      # The menu under the logo at the left of the bar, like macOS's Apple menu
+      confirm = question: button: command:
+        "swaynag -t warning -m '${question}' -Z '${button}' '${command}'";
+      systemMenu = [
+        { id = "apps"; label = "Applications…"; action = lib.getExe pkgs.fuzzel; }
+        null
+        { id = "suspend"; label = "Sleep"; action = "systemctl suspend"; }
+        { id = "reboot"; label = "Restart…"; action = confirm "Restart now?" "Restart" "systemctl reboot"; }
+        { id = "poweroff"; label = "Shut Down…"; action = confirm "Shut down now?" "Shut Down" "systemctl poweroff"; }
+        null
+        { id = "lock"; label = "Lock Screen"; action = "swaylock -f -c 000000"; }
+        { id = "logout"; label = "Log Out…"; action = confirm "Log out now?" "Log Out" "swaymsg exit"; }
+      ];
+      menuItem = index: item: ''
+        <child>
+          ${if item == null
+            then ''<object class="GtkSeparatorMenuItem" id="separator${toString index}"/>''
+            else ''<object class="GtkMenuItem" id="${item.id}"><property name="label">${item.label}</property></object>''}
+        </child>
       '';
+      systemMenuFile = pkgs.writeText "system-menu.xml" ''
+        <?xml version="1.0" encoding="UTF-8"?>
+        <interface>
+          <object class="GtkMenu" id="menu">
+            ${lib.concatStrings (lib.imap0 menuItem systemMenu)}
+          </object>
+        </interface>
+      '';
+
       wpctl = "${pkgs.wireplumber}/bin/wpctl";
       grim = lib.getExe pkgs.grim;
       shot = "$HOME/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png";
@@ -104,43 +128,72 @@
         workspaceKeys;
     in
     {
+      # Laid out like the macOS menu bar. Apps keep their own menus in their
+      # windows, so only the focused app's name is shown.
       programs.waybar = {
         enable = true;
         settings.main = {
           position = "top";
-          height = 30;
-          spacing = 12;
-          modules-left = [ "custom/apps" "sway/workspaces" ];
-          modules-center = [ "clock" ];
-          modules-right = [ "tray" "pulseaudio" "custom/power" ];
-          "custom/apps" = {
-            format = "Applications";
-            on-click = lib.getExe pkgs.fuzzel;
+          height = 28;
+          spacing = 4;
+          modules-left = [ "custom/system" "sway/window" ];
+          modules-right = [ "sway/workspaces" "tray" "pulseaudio" "custom/search" "clock" ];
+          "custom/system" = {
+            format = "";
             tooltip = false;
+            menu = "on-click";
+            menu-file = "${systemMenuFile}";
+            menu-actions = lib.listToAttrs (map
+              (item: lib.nameValuePair item.id item.action)
+              (lib.filter (item: item != null) systemMenu));
           };
-          clock = {
-            format = "{:%a %b %e   %I:%M %p}";
-            tooltip-format = "<tt>{calendar}</tt>";
+          "sway/window" = {
+            format = "{app_id}";
+            tooltip = false;
+            rewrite = {
+              "com\\.mitchellh\\.ghostty" = "Ghostty";
+              "io\\.elementary\\.files" = "Files";
+              "herdr-app" = "Herdr";
+              "ardia" = "Ardia";
+              "[Ss]potify" = "Spotify";
+            };
           };
-          tray.spacing = 10;
+          tray = {
+            icon-size = 16;
+            spacing = 12;
+          };
           pulseaudio = {
-            format = "Volume {volume}%";
-            format-muted = "Muted";
+            format = "{icon}";
+            format-muted = "󰝟";
+            format-icons.default = [ "󰕿" "󰖀" "󰕾" ];
+            tooltip-format = "Volume {volume}%";
             on-click = lib.getExe pkgs.pavucontrol;
           };
-          "custom/power" = {
-            format = "Power";
-            on-click = "${powerMenu}";
+          "custom/search" = {
+            format = "";
             tooltip = false;
+            on-click = lib.getExe pkgs.fuzzel;
+          };
+          clock = {
+            format = "{:%a %b %e  %I:%M %p}";
+            tooltip-format = "<tt>{calendar}</tt>";
           };
         };
         style = ''
-          * { font-family: Inter; font-size: 13px; border: none; border-radius: 0; min-height: 0; }
-          window#waybar { background: rgba(20, 20, 20, 0.85); color: #fafafa; }
-          #custom-apps, #custom-power { padding: 0 12px; }
-          #workspaces button { padding: 0 9px; color: #bbbbbb; }
-          #workspaces button.focused { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
-          #workspaces button.urgent { background: #c6262e; color: #ffffff; }
+          * { font-family: Inter, "Symbols Nerd Font"; font-size: 13px; border: none; border-radius: 0; min-height: 0; }
+          window#waybar { background: rgba(246, 246, 246, 0.82); color: #1d1d1f; }
+          #custom-system { font-size: 16px; padding: 0 12px; margin-left: 6px; }
+          #window { font-weight: 700; padding: 0 8px; }
+          #workspaces { margin-right: 10px; }
+          #workspaces button { padding: 0 6px; margin: 4px 1px; border-radius: 5px; color: #6e6e73; }
+          #workspaces button.focused { background: rgba(0, 0, 0, 0.12); color: #1d1d1f; }
+          #workspaces button.urgent { background: #ff3b30; color: #ffffff; }
+          #tray, #pulseaudio, #custom-search { padding: 0 8px; }
+          #clock { font-weight: 500; padding: 0 14px 0 8px; }
+          menu { background: #f6f6f6; color: #1d1d1f; border: 1px solid #d1d1d6; border-radius: 8px; padding: 5px; }
+          menuitem { padding: 4px 24px 4px 10px; border-radius: 5px; }
+          menuitem:hover { background: #007aff; color: #ffffff; }
+          separator { background: #d1d1d6; min-height: 1px; margin: 4px 8px; }
         '';
       };
 
