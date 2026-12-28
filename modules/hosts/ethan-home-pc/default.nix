@@ -13,7 +13,6 @@
       config.flake.modules.nixos.helium
       config.flake.modules.nixos.spotify
       config.flake.modules.nixos.rebuild
-      config.flake.modules.nixos.nine-router
 
       # Host-specific configuration
       ./_hardware-configuration.nix
