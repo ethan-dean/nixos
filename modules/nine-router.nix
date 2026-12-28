@@ -13,6 +13,7 @@
           HOSTNAME = "0.0.0.0";
           NEXT_PUBLIC_BASE_URL = "http://localhost:20128";
           PORT = "20128";
+          INITIAL_PASSWORD="secure-password";
         };
       };
     };
