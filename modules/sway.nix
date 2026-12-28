@@ -15,7 +15,7 @@
     ];
   };
 
-  flake.modules.homeManager.sway = { pkgs, lib, osConfig, ... }:
+  flake.modules.homeManager.sway = { pkgs, lib, config, osConfig, ... }:
     let
       # The parts of AeroSpace's commands that Sway has no single command for
       aerospace = pkgs.writeShellApplication {
@@ -53,11 +53,36 @@
         '';
       };
 
-      # A script, because Sway strips the quotes from an inline command
-      clock = pkgs.writeShellScript "sway-clock" ''
-        while date '+%a %b %-d  %-I:%M %p'; do sleep 5; done
-      '';
       run = lib.getExe aerospace;
+
+      # nixpkgs installs only the binary, and it looks for its images in /usr/share
+      nwg-dock = pkgs.nwg-dock.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace tools.go --replace-fail '"/usr/share/"' "\"$out/share\""
+        '';
+        postInstall = (old.postInstall or "") + ''
+          mkdir -p $out/share/nwg-dock
+          cp -r images config/style.css $out/share/nwg-dock
+        '';
+      });
+      # The same apps as Pantheon's dock. Rewritten at each login, so pins made
+      # by right-clicking in the dock don't last.
+      pins = map (app: lib.removeSuffix ".desktop" app.value)
+        config.dconf.settings."io/elementary/dock".launchers.value;
+      dock = pkgs.writeShellScript "sway-dock" ''
+        mkdir -p "$HOME/.cache"
+        printf '%s\n' ${lib.escapeShellArgs pins} > "$HOME/.cache/nwg-dock-pinned"
+        exec ${lib.getExe nwg-dock} -x -i 40 -nows -lp start -c ${lib.getExe pkgs.fuzzel}
+      '';
+
+      powerMenu = pkgs.writeShellScript "sway-power-menu" ''
+        exec swaynag -t warning -m 'Power' \
+          -Z 'Lock' 'swaylock -f -c 000000' \
+          -Z 'Log out' 'swaymsg exit' \
+          -Z 'Suspend' 'systemctl suspend' \
+          -Z 'Restart' 'systemctl reboot' \
+          -Z 'Shut down' 'systemctl poweroff'
+      '';
       wpctl = "${pkgs.wireplumber}/bin/wpctl";
       grim = lib.getExe pkgs.grim;
       shot = "$HOME/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png";
@@ -79,6 +104,54 @@
         workspaceKeys;
     in
     {
+      programs.waybar = {
+        enable = true;
+        settings.main = {
+          position = "top";
+          height = 30;
+          spacing = 12;
+          modules-left = [ "custom/apps" "sway/workspaces" ];
+          modules-center = [ "clock" ];
+          modules-right = [ "tray" "pulseaudio" "custom/power" ];
+          "custom/apps" = {
+            format = "Applications";
+            on-click = lib.getExe pkgs.fuzzel;
+            tooltip = false;
+          };
+          clock = {
+            format = "{:%a %b %e   %I:%M %p}";
+            tooltip-format = "<tt>{calendar}</tt>";
+          };
+          tray.spacing = 10;
+          pulseaudio = {
+            format = "Volume {volume}%";
+            format-muted = "Muted";
+            on-click = lib.getExe pkgs.pavucontrol;
+          };
+          "custom/power" = {
+            format = "Power";
+            on-click = "${powerMenu}";
+            tooltip = false;
+          };
+        };
+        style = ''
+          * { font-family: Inter; font-size: 13px; border: none; border-radius: 0; min-height: 0; }
+          window#waybar { background: rgba(20, 20, 20, 0.85); color: #fafafa; }
+          #custom-apps, #custom-power { padding: 0 12px; }
+          #workspaces button { padding: 0 9px; color: #bbbbbb; }
+          #workspaces button.focused { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
+          #workspaces button.urgent { background: #c6262e; color: #ffffff; }
+        '';
+      };
+
+      xdg.configFile."nwg-dock/style.css".text = ''
+        window { background: rgba(245, 245, 245, 0.85); border-radius: 12px 12px 0 0; }
+        #box { padding: 4px; }
+        button, image { background: none; border: none; box-shadow: none; }
+        button { padding: 4px; margin: 0 2px; }
+        button:hover { background: rgba(0, 0, 0, 0.10); border-radius: 8px; }
+      '';
+
       xdg.configFile."sway/config".text = ''
         set $alt Mod1
         set $cmd Mod4
@@ -145,10 +218,10 @@
         # Notifications
         exec ${lib.getExe pkgs.mako} --default-timeout 5000
 
-        bar {
-          position top
-          status_command ${clock}
-        }
+        # Top bar and dock
+        exec ${lib.getExe config.programs.waybar.package}
+        exec ${pkgs.networkmanagerapplet}/bin/nm-applet --indicator
+        exec ${dock}
 
         include /etc/sway/config.d/*
       '';
