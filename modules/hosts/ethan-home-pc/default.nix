@@ -12,6 +12,7 @@
       config.flake.modules.nixos.user-deane
       config.flake.modules.nixos.helium
       config.flake.modules.nixos.spotify
+      config.flake.modules.nixos.claude-code
       config.flake.modules.nixos.rebuild
 
       # Host-specific configuration
