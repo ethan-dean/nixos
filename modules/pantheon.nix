@@ -42,6 +42,7 @@
       "ardia.desktop"
       "com.mitchellh.ghostty.desktop"
       "spotify.desktop"
+      "herdr-app.desktop"
     ];
   };
 }
