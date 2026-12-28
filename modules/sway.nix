@@ -53,6 +53,10 @@
         '';
       };
 
+      # A script, because Sway strips the quotes from an inline command
+      clock = pkgs.writeShellScript "sway-clock" ''
+        while date '+%a %b %-d  %-I:%M %p'; do sleep 5; done
+      '';
       run = lib.getExe aerospace;
       wpctl = "${pkgs.wireplumber}/bin/wpctl";
       grim = lib.getExe pkgs.grim;
@@ -143,7 +147,7 @@
 
         bar {
           position top
-          status_command while date '+%a %b %-d  %-I:%M %p'; do sleep 5; done
+          status_command ${clock}
         }
 
         include /etc/sway/config.d/*
