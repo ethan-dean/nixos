@@ -3,6 +3,7 @@
 let
   # Images live in /etc/nixos/wallpapers. They are installed as regular files
   # because elementary's wallpaper picker skips symlinks.
+  # Each must be a different painting, or two monitors can end up matching.
   wallpapers = pkgs:
     pkgs.runCommandLocal "wallpapers" { } ''
       install -Dm644 -t $out/share/backgrounds ${../wallpapers}/*.jpg
