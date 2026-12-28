@@ -6,7 +6,14 @@
     services.desktopManager.pantheon.enable = true;
     environment.pantheon.excludePackages = with pkgs; [
       epiphany # Removes GNOME Web
+      pantheon.elementary-calculator
+      pantheon.elementary-calendar
+      pantheon.elementary-mail
+      pantheon.elementary-maps
+      pantheon.elementary-music
+      pantheon.elementary-tasks
     ];
+    services.xserver.excludePackages = [ pkgs.xterm ];
     programs.dconf.enable = true;
 
     fonts.packages = with pkgs; [
