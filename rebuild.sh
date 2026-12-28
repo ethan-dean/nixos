@@ -6,6 +6,9 @@ set -euo pipefail
 
 CONFIG_DIR="/etc/nixos"
 LOG_FILE="/tmp/nixos-switch.log"
+# Paths that trigger a rebuild when changed (flake.lock is deliberately left
+# out: it is only updated by the flake update prompt at the end of this script)
+WATCHED_PATHS=('*.nix' 'rebuild.sh' 'skills/')
 SKIP_VI=false
 NO_FLAKE_UPDATE=false
 
@@ -41,10 +44,10 @@ if [[ "$SKIP_VI" == false ]]; then
   vi .
 fi
 
-# Early return if no .nix files were modified or added
-if git diff --quiet -- '*.nix' \
-  && git diff --cached --quiet -- '*.nix' \
-  && [ -z "$(git ls-files --others --exclude-standard -- '*.nix')" ]; then
+# Early return if no watched files were modified or added
+if git diff --quiet -- "${WATCHED_PATHS[@]}" \
+  && git diff --cached --quiet -- "${WATCHED_PATHS[@]}" \
+  && [ -z "$(git ls-files --others --exclude-standard -- "${WATCHED_PATHS[@]}")" ]; then
   echo "No changes detected, exiting."
   exit 0
 fi
@@ -58,7 +61,7 @@ if command -v alejandra > /dev/null; then
 fi
 
 # Show changes
-git diff -U0 '*.nix'
+git diff -U0 -- "${WATCHED_PATHS[@]}"
 
 # Stage all changes so new dendritic modules are visible to the flake
 git add -A
