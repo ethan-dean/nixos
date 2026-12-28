@@ -29,7 +29,7 @@ in
     let
       rotate = pkgs.writeShellApplication {
         name = "rotate-wallpaper";
-        runtimeInputs = with pkgs; [ coreutils dconf findutils imagemagick xrandr ];
+        runtimeInputs = with pkgs; [ coreutils dconf diffutils findutils imagemagick xrandr ];
         text = ''
           images=(${wallpapers pkgs}/share/backgrounds/*.jpg)
           state="''${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper"
@@ -64,6 +64,19 @@ in
 
           dconf write /org/gnome/desktop/background/picture-options "'spanned'"
           dconf write /org/gnome/desktop/background/picture-uri "'file://$output'"
+
+          # The login screen crops one image into a small card, so give it just the
+          # first painting. Pantheon copies the spanned picture there on every
+          # change, so wait for that copy before replacing it.
+          greeter="/var/lib/lightdm-data/$(id -un)/wallpaper"
+          for _ in {1..50}; do
+            if cmp -s "$output" "$greeter"; then
+              install -m604 "''${images[next % ''${#images[@]}]}" "$greeter"
+              break
+            fi
+            sleep 0.2
+          done
+
           find "$state" -name 'spanned-*.jpg' ! -path "$output" -delete
           echo $(((next + count) % ''${#images[@]})) > "$state/next"
         '';
@@ -74,6 +87,8 @@ in
         Unit = {
           Description = "Show the next wallpaper";
           ConditionEnvironment = "XDG_CURRENT_DESKTOP=Pantheon";
+          # It must be running to copy the picture for the login screen
+          After = [ "io.elementary.settings-daemon.service" ];
         };
         Service = {
           Type = "oneshot";
