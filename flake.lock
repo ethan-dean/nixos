@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "dotfiles": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796144249,
+        "narHash": "sha256-afEuWlKgX01ng83FsC00DTjB/hclKMVk+Hu8/ovpedk=",
+        "owner": "ethan-dean",
+        "repo": "dotfiles",
+        "rev": "8944176288ea5b827b704549001e6c389f668932",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ethan-dean",
+        "repo": "dotfiles",
+        "type": "github"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": "nixpkgs-lib"
@@ -145,6 +161,7 @@
     },
     "root": {
       "inputs": {
+        "dotfiles": "dotfiles",
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",
         "import-tree": "import-tree",

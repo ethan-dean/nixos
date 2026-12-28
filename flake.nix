@@ -18,6 +18,12 @@
     #   inputs.nixpkgs.follows = "nixpkgs";
     # };
 
+    # Dotfiles shared with my other machines (ghostty, git, herdr-app)
+    dotfiles = {
+      url = "github:ethan-dean/dotfiles";
+      flake = false;
+    };
+
     # External Packages
     pkg-ardia = {
       url = "github:ardia-browser/ardia";

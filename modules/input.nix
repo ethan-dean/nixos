@@ -5,7 +5,8 @@
     services.xserver.xkb = {
       layout = "us";
       variant = "";
-      options = "ctrl:nocaps";
+      # swap_alt_win puts Super next to the space bar, where Cmd is on a Mac
+      options = "ctrl:nocaps,altwin:swap_alt_win";
     };
     console.useXkbConfig = true;
 
@@ -20,7 +21,7 @@
         lockAll = true;
         settings = {
           "org/gnome/desktop/input-sources" = {
-            xkb-options = [ "ctrl:nocaps" ];
+            xkb-options = [ "ctrl:nocaps" "altwin:swap_alt_win" ];
           };
           "org/gnome/desktop/peripherals/touchpad" = {
             natural-scroll = true;
