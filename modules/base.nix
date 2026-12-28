@@ -27,6 +27,11 @@
       vim
       wget
       git
+      (github-copilot-app.overrideAttrs (oldAttrs: {
+        buildInputs = (oldAttrs.buildInputs or [ ]) ++ [
+          pkgs.libpulseaudio
+        ];
+      }))
     ];
   };
 
