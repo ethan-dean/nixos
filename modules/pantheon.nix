@@ -28,5 +28,13 @@
       cursor-theme = "elementary";
       icon-theme = "elementary";
     };
+
+    # Apps pinned to the dock, in order
+    dconf.settings."io/elementary/dock".launchers = [
+      "io.elementary.files.desktop"
+      "helium.desktop"
+      "com.mitchellh.ghostty.desktop"
+      "spotify.desktop"
+    ];
   };
 }
