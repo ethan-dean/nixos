@@ -101,6 +101,26 @@
         "type": "github"
       }
     },
+    "pkg-ardia": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798479362,
+        "narHash": "sha256-wRPykbGaW+XvzWG3ys9hxqRwt3OPpUYBvwOEmD/eEnM=",
+        "owner": "ardia-browser",
+        "repo": "ardia",
+        "rev": "ed8356b689e799811794e270e69221b0b539823d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ardia-browser",
+        "repo": "ardia",
+        "type": "github"
+      }
+    },
     "pkg-claude-code": {
       "inputs": {
         "nixpkgs": [
@@ -149,6 +169,7 @@
         "home-manager": "home-manager",
         "import-tree": "import-tree",
         "nixpkgs": "nixpkgs",
+        "pkg-ardia": "pkg-ardia",
         "pkg-claude-code": "pkg-claude-code",
         "pkg-helium": "pkg-helium"
       }
