@@ -16,6 +16,7 @@
       config.flake.modules.nixos.ghostty
       config.flake.modules.nixos.python
       config.flake.modules.nixos.rebuild
+      config.flake.modules.nixos.auto-upgrade
 
       # Host-specific configuration
       ./_hardware-configuration.nix
