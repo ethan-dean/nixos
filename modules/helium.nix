@@ -9,12 +9,6 @@
     programs.helium = {
       enable = true;
 
-      # Command-line flags passed to Helium on every launch
-      flags = [
-        # Avoid Wayland subsurface/shader glitches with rounded-window-corners-reborn
-        "--ozone-platform=x11"
-      ];
-
       # Chromium enterprise policies written to /etc/chromium/policies/managed/
       policies = {
         # Enable Memory Saver (High Efficiency Mode)
@@ -39,14 +33,13 @@
   };
 
   flake.modules.homeManager.helium = { lib, pkgs, ... }: {
-    # Declaratively enable "Use system title bar and borders" so Helium drops
-    # its client-side shadow margin (_GTK_FRAME_EXTENTS) and gets clean rounded
-    # corners from the compositor.
-    home.activation.heliumSystemTitleBar = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    # Keep "Use system title bar and borders" off: on Wayland, Helium's own frame
+    # is what provides the rounded top corners. Applies while Helium is closed.
+    home.activation.heliumCustomFrame = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       prefs="$HOME/.config/net.imput.helium/Default/Preferences"
       if [ -f "$prefs" ]; then
         tmp="$(mktemp)"
-        ${pkgs.jq}/bin/jq '.browser.custom_chrome_frame = false' "$prefs" > "$tmp" && mv "$tmp" "$prefs"
+        ${pkgs.jq}/bin/jq '.browser.custom_chrome_frame = true' "$prefs" > "$tmp" && mv "$tmp" "$prefs"
       fi
     '';
   };
