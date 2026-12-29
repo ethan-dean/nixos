@@ -15,6 +15,9 @@
     # The icons in the menu bar
     fonts.packages = [ pkgs.nerd-fonts.symbols-only ];
 
+    # The cursor theme set below
+    environment.systemPackages = [ pkgs.pantheon.elementary-icon-theme ];
+
     home-manager.sharedModules = [
       config.flake.modules.homeManager.sway
     ];
@@ -295,6 +298,10 @@
         input type:keyboard xkb_options ${osConfig.services.xserver.xkb.options}
         input type:pointer natural_scroll enabled
         input type:touchpad natural_scroll enabled
+
+        # Without a theme, Sway draws the old X11 cursors, such as a drawing of a
+        # hand over anything clickable
+        seat * xcursor_theme elementary 24
 
         # Windows tile side by side; alt-comma switches to tabs, standing in for
         # AeroSpace's accordion. Its 10px gaps apply between windows and at screen
