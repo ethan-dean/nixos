@@ -13,7 +13,7 @@ let
         pkg-config
       ]
       # The linker. macOS uses the one from Apple's command line tools
-      ++ lib.optionals pkgs.stdenv.isLinux [ gcc ];
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ gcc ];
   };
 in
 {
