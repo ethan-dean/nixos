@@ -3,11 +3,11 @@
     "dotfiles": {
       "flake": false,
       "locked": {
-        "lastModified": 1798575762,
-        "narHash": "sha256-2ESUBHr3+LO124WP8pd6oKSn1Ja6hohUaeIFpQMhP/8=",
+        "lastModified": 1798576090,
+        "narHash": "sha256-3LVoG5cXVBkenBkT1Wdze1zYmS8lcvUbzoCDi9oJ6bI=",
         "owner": "ethan-dean",
         "repo": "dotfiles",
-        "rev": "369c05598353080871f3b8f7cdd63ad41f72d146",
+        "rev": "7455bec34c9a066d907cb67d2d18561abb6ac079",
         "type": "github"
       },
       "original": {
