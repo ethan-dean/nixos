@@ -7,6 +7,8 @@
   flake.modules.nixos.sway = { pkgs, ... }: {
     programs.sway = {
       enable = true;
+      # Sway with a few effects added; plain Sway can't round window corners
+      package = pkgs.swayfx;
       wrapperFeatures.gtk = true;
     };
 
@@ -78,12 +80,10 @@
         exec ${lib.getExe nwg-dock} -x -i 40 -nows -lp start -c ${lib.getExe pkgs.fuzzel}
       '';
 
-      # The menu under the logo at the left of the bar, like macOS's Apple menu
+      # The menu under the power icon at the left of the bar
       confirm = question: button: command:
         "swaynag -t warning -m '${question}' -Z '${button}' '${command}'";
       systemMenu = [
-        { id = "apps"; label = "Applications…"; action = lib.getExe pkgs.fuzzel; }
-        null
         { id = "suspend"; label = "Sleep"; action = "systemctl suspend"; }
         { id = "reboot"; label = "Restart…"; action = confirm "Restart now?" "Restart" "systemctl reboot"; }
         { id = "poweroff"; label = "Shut Down…"; action = confirm "Shut down now?" "Shut Down" "systemctl poweroff"; }
@@ -98,6 +98,9 @@
             else ''<object class="GtkMenuItem" id="${item.id}"><property name="label">${item.label}</property></object>''}
         </child>
       '';
+      swaync = pkgs.swaynotificationcenter;
+      swaync-client = "${swaync}/bin/swaync-client";
+
       systemMenuFile = pkgs.writeText "system-menu.xml" ''
         <?xml version="1.0" encoding="UTF-8"?>
         <interface>
@@ -137,9 +140,9 @@
           height = 28;
           spacing = 4;
           modules-left = [ "custom/system" "sway/window" ];
-          modules-right = [ "sway/workspaces" "tray" "pulseaudio" "custom/search" "clock" ];
+          modules-right = [ "sway/workspaces" "tray" "network" "pulseaudio" "custom/notifications" "custom/search" "clock" ];
           "custom/system" = {
-            format = "";
+            format = "󰐥";
             tooltip = false;
             menu = "on-click";
             menu-file = "${systemMenuFile}";
@@ -161,6 +164,30 @@
           tray = {
             icon-size = 16;
             spacing = 12;
+          };
+          network = {
+            format-wifi = "{icon}";
+            format-ethernet = "󰈀";
+            format-disconnected = "󰖪";
+            format-icons = [ "󰤟" "󰤢" "󰤥" "󰤨" ];
+            tooltip-format-wifi = "{essid} ({signalStrength}%)";
+            tooltip-format = "{ifname}";
+            on-click = lib.getExe pkgs.networkmanager_dmenu;
+          };
+          "custom/notifications" = {
+            format = "{icon}";
+            format-icons = {
+              none = "󰂜";
+              notification = "󰂚";
+              dnd-none = "󰪑";
+              dnd-notification = "󰂛";
+            };
+            return-type = "json";
+            exec = "${swaync-client} -swb";
+            on-click = "${swaync-client} -t -sw";
+            on-click-right = "${swaync-client} -d -sw";
+            tooltip = false;
+            escape = true;
           };
           pulseaudio = {
             format = "{icon}";
@@ -188,7 +215,8 @@
           #workspaces button { padding: 0 6px; margin: 4px 1px; border-radius: 5px; color: #6e6e73; }
           #workspaces button.focused { background: rgba(0, 0, 0, 0.12); color: #1d1d1f; }
           #workspaces button.urgent { background: #ff3b30; color: #ffffff; }
-          #tray, #pulseaudio, #custom-search { padding: 0 8px; }
+          #tray, #network, #pulseaudio, #custom-notifications, #custom-search { padding: 0 8px; }
+          #custom-system, #network, #pulseaudio, #custom-notifications { font-size: 16px; }
           #clock { font-weight: 500; padding: 0 14px 0 8px; }
           menu { background: #f6f6f6; color: #1d1d1f; border: 1px solid #d1d1d6; border-radius: 8px; padding: 5px; }
           menuitem { padding: 4px 24px 4px 10px; border-radius: 5px; }
@@ -196,6 +224,15 @@
           separator { background: #d1d1d6; min-height: 1px; margin: 4px 8px; }
         '';
       };
+
+      # The network icon opens a list of networks in the launcher
+      xdg.configFile."networkmanager-dmenu/config.ini".text = ''
+        [dmenu]
+        dmenu_command = ${lib.getExe pkgs.fuzzel} --dmenu
+
+        [dmenu_passphrase]
+        obscure = True
+      '';
 
       xdg.configFile."nwg-dock/style.css".text = ''
         window { background: rgba(245, 245, 245, 0.85); border-radius: 12px 12px 0 0; }
@@ -220,6 +257,7 @@
         gaps inner 10
         gaps outer 0
         default_border pixel 2
+        corner_radius 12
         focus_follows_mouse no
         focus_wrapping no
         mouse_warping none
@@ -268,12 +306,11 @@
         bindsym --locked XF86AudioLowerVolume exec ${wpctl} set-volume @DEFAULT_AUDIO_SINK@ 5%-
         bindsym --locked XF86AudioMute exec ${wpctl} set-mute @DEFAULT_AUDIO_SINK@ toggle
 
-        # Notifications
-        exec ${lib.getExe pkgs.mako} --default-timeout 5000
+        # Notifications, and the panel that keeps them
+        exec ${swaync}/bin/swaync
 
         # Top bar and dock
         exec ${lib.getExe config.programs.waybar.package}
-        exec ${pkgs.networkmanagerapplet}/bin/nm-applet --indicator
         exec ${dock}
 
         include /etc/sway/config.d/*
