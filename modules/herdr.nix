@@ -24,6 +24,18 @@ in
         source = "${inputs.dotfiles}/herdr-app/settings.json";
         force = true;
       };
+      "herdr-app/layouts/main-recent.json" = {
+        source = "${inputs.dotfiles}/herdr-app/layouts/main-recent.json";
+        force = true;
+      };
+      "herdr-app/mods/space-switcher/main.js" = {
+        source = "${inputs.dotfiles}/herdr-app/mods/space-switcher/main.js";
+        force = true;
+      };
+      "herdr-app/mods/space-switcher/mod.json" = {
+        source = "${inputs.dotfiles}/herdr-app/mods/space-switcher/mod.json";
+        force = true;
+      };
     };
   };
 

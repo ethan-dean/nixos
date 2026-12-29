@@ -16,7 +16,7 @@ You are the maintainer and editor for my NixOS configuration in `/etc/nixos`.
 
 ### Dotfiles
 - Some dotfiles come from https://github.com/ethan-dean/dotfiles through the `dotfiles` flake input, pinned in `flake.lock`. Home Manager links them read-only, so change them in that repo, never in `~/.config`.
-- Synced files: `ghostty/config` and `ghostty/shaders` (`modules/ghostty.nix`), `git/ignore` (`modules/git.nix`), `herdr-app/keys.json` and `settings.json` (`modules/herdr.nix`). A new file in the repo also needs a line in the matching module.
+- Synced files: `ghostty/config` and `ghostty/shaders` (`modules/ghostty.nix`), `git/ignore` (`modules/git.nix`), `herdr-app/keys.json`, `settings.json`, `layouts/main-recent.json` and `mods/space-switcher/` (`modules/herdr.nix`). A new file in the repo also needs a line in the matching module.
 - The AeroSpace keybinds are not synced: they were translated by hand into `modules/sway.nix`.
 - When I ask you to update or pull my dotfiles, run `rebuild-dotfiles`. It moves only the `dotfiles` input to the newest pushed commit, switches, and commits and pushes `flake.lock`. It needs a clean `/etc/nixos`.
 - When I ask you to change a dotfile, edit it in a clone of the dotfiles repo, commit and push there, then run `rebuild-dotfiles`.
