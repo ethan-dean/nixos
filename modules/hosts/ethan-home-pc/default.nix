@@ -18,6 +18,12 @@
       config.flake.modules.nixos.git
       config.flake.modules.nixos.herdr
       config.flake.modules.nixos.python
+      config.flake.modules.nixos.rust
+      config.flake.modules.nixos.nodejs
+      config.flake.modules.nixos.protobuf
+      config.flake.modules.nixos.postgresql
+      config.flake.modules.nixos.nats
+      config.flake.modules.nixos.nix-ld
       config.flake.modules.nixos.rebuild
       config.flake.modules.nixos.auto-upgrade
 

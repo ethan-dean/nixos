@@ -27,6 +27,7 @@
       vim
       wget
       git
+      jq
     ];
   };
 
@@ -39,6 +40,7 @@
       vim
       wget
       git
+      jq
     ];
   };
 }
