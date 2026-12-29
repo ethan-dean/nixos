@@ -172,12 +172,14 @@
           "sway/workspaces".all-outputs = true;
           memory = {
             interval = 5;
-            format = "󰍛  {used:0.1f} GB";
-            tooltip-format = "{used:0.1f} of {total:0.1f} GB used ({percentage}%)";
+            format = "󰍛  {used:0.1f} / {total:0.1f} GB";
+            tooltip-format = "{percentage}% of memory used";
           };
           tray = {
             icon-size = 16;
             spacing = 12;
+            # It runs only to answer password prompts; the bar has its own icon
+            ignore-list = [ "nm-applet" ];
           };
           network = {
             format-wifi = "{icon}";
@@ -186,7 +188,7 @@
             format-icons = [ "󰤟" "󰤢" "󰤥" "󰤨" ];
             tooltip-format-wifi = "{essid} ({signalStrength}%)";
             tooltip-format = "{ifname}";
-            on-click = lib.getExe pkgs.networkmanager_dmenu;
+            on-click = "io.elementary.settings settings://network";
           };
           "custom/notifications" = {
             format = "{icon}";
@@ -233,15 +235,6 @@
         '';
       };
 
-      # The network icon opens a list of networks in the launcher
-      xdg.configFile."networkmanager-dmenu/config.ini".text = ''
-        [dmenu]
-        dmenu_command = ${lib.getExe pkgs.rofi} -dmenu -i
-
-        [dmenu_passphrase]
-        obscure = True
-      '';
-
       # The launcher, styled after Spotlight
       xdg.configFile."rofi/config.rasi".text = ''
         configuration {
@@ -255,14 +248,31 @@
         /* Start from a blank theme, not rofi's built-in one */
         @theme "/dev/null"
         * { font: "Inter 13"; background-color: transparent; text-color: #1d1d1f; margin: 0; padding: 0; spacing: 0; }
-        window { width: 620px; location: north; anchor: north; y-offset: 18%;
-                 background-color: rgba(246, 246, 246, 0.80); border-radius: 16px;
-                 border: 1px; border-color: rgba(0, 0, 0, 0.12); }
-        mainbox { children: [ inputbar, listview ]; }
+        /* Covers the whole monitor, so the blur takes in the bar and dock too.
+           The empty buttons center the panel and close it when clicked. */
+        window { fullscreen: true; background-color: rgba(0, 0, 0, 0.12); }
+        mainbox { orientation: horizontal; children: [ button-left, column, button-right ]; }
+        column { orientation: vertical; expand: false; width: 620px; children: [ button-top, panel, button-bottom ]; }
+        panel { orientation: vertical; expand: false; children: [ inputbar, listview ];
+                background-color: rgba(246, 246, 246, 0.80); border-radius: 16px;
+                border: 1px; border-color: rgba(0, 0, 0, 0.12); }
+        button-left, button-right, button-top, button-bottom {
+          /* Rofi reads a string up to the last quote on its line: one per line */
+          str: " ";
+          action: "kb-cancel";
+        }
+        button-left, button-right, button-bottom { expand: true; }
+        button-top { expand: false; padding: 90px 0; }
         inputbar { children: [ entry ]; padding: 18px 22px; }
-        entry { font: "Inter 18"; placeholder: "Search"; placeholder-color: #8e8e93;
-                text-color: #1d1d1f; cursor-color: #1d1d1f; cursor-width: 2px; }
-        listview { lines: 7; fixed-height: false; dynamic: true; padding: 0 10px 10px 10px; scrollbar: false; }
+        entry {
+          font: "Inter 18";
+          placeholder: "Search";
+          placeholder-color: #8e8e93;
+          text-color: #1d1d1f;
+          cursor-color: #1d1d1f;
+          cursor-width: 2px;
+        }
+        listview { lines: 7; expand: false; fixed-height: true; dynamic: false; padding: 0 10px 10px 10px; scrollbar: false; }
         element { padding: 9px 12px; spacing: 12px; border-radius: 9px; children: [ element-icon, element-text ]; }
         element selected { background-color: #007aff; }
         element-icon { size: 28px; }
@@ -361,6 +371,9 @@
 
         # Notifications, and the panel that keeps them
         exec ${swaync}/bin/swaync
+
+        # Asks for Wi-Fi passwords; without "--indicator" it adds no icon
+        exec ${pkgs.networkmanagerapplet}/bin/nm-applet
 
         # Top bar and dock
         exec ${lib.getExe config.programs.waybar.package}

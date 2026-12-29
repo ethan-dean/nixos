@@ -43,11 +43,11 @@
           ${inputs.nixpkgs.lib.concatMapStrings (n: "workspace ${toString n} output DVI-D-1 HDMI-A-1\n") [ 6 7 8 9 ]}
         '';
 
-        # Sway's menu bar goes on the main (right) monitor, the dock on the left
+        # Sway's menu bar and dock both go on the main (right) monitor
         home-manager.sharedModules = [
           {
             programs.waybar.settings.main.output = "HDMI-A-1";
-            sway.dockOutput = "DVI-D-1";
+            sway.dockOutput = "HDMI-A-1";
           }
         ];
 
