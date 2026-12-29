@@ -60,9 +60,12 @@
 
       run = lib.getExe aerospace;
 
-      # nixpkgs installs only the binary, and it looks for its images in /usr/share
+      # nixpkgs installs only the binary, and it looks for its images in /usr/share.
+      # Also let "-l" choose the layer even with "-x": the dock has to be below the
+      # menu bar's layer, or it takes its space first and cuts the bar short.
       nwg-dock = pkgs.nwg-dock.overrideAttrs (old: {
         postPatch = (old.postPatch or "") + ''
+          substituteInPlace main.go --replace-fail '*layer = "top"' ""
           substituteInPlace tools.go --replace-fail '"/usr/share/"' "\"$out/share\""
         '';
         postInstall = (old.postInstall or "") + ''
@@ -77,7 +80,7 @@
       dock = pkgs.writeShellScript "sway-dock" ''
         mkdir -p "$HOME/.cache"
         printf '%s\n' ${lib.escapeShellArgs pins} > "$HOME/.cache/nwg-dock-pinned"
-        exec ${lib.getExe nwg-dock} -x -i 40 -nows -lp start -c ${lib.getExe pkgs.fuzzel}
+        exec ${lib.getExe nwg-dock} -p left -x -l bottom -i 40 -nows -lp start -c ${lib.getExe pkgs.fuzzel}
       '';
 
       # The menu under the power icon at the left of the bar
@@ -131,15 +134,15 @@
         workspaceKeys;
     in
     {
-      # Laid out like the macOS menu bar. Apps keep their own menus in their
-      # windows, so only the focused app's name is shown.
+      # Laid out like the macOS menu bar
       programs.waybar = {
         enable = true;
         settings.main = {
           position = "top";
+          layer = "top";
           height = 28;
           spacing = 4;
-          modules-left = [ "custom/system" "sway/window" ];
+          modules-left = [ "custom/system" ];
           modules-right = [ "sway/workspaces" "tray" "network" "pulseaudio" "custom/notifications" "custom/search" "clock" ];
           "custom/system" = {
             format = "󰐥";
@@ -149,17 +152,6 @@
             menu-actions = lib.listToAttrs (map
               (item: lib.nameValuePair item.id item.action)
               (lib.filter (item: item != null) systemMenu));
-          };
-          "sway/window" = {
-            format = "{app_id}";
-            tooltip = false;
-            rewrite = {
-              "com\\.mitchellh\\.ghostty" = "Ghostty";
-              "io\\.elementary\\.files" = "Files";
-              "herdr-app" = "Herdr";
-              "ardia" = "Ardia";
-              "[Ss]potify" = "Spotify";
-            };
           };
           tray = {
             icon-size = 16;
@@ -208,9 +200,8 @@
         };
         style = ''
           * { font-family: Inter, "Symbols Nerd Font"; font-size: 13px; border: none; border-radius: 0; min-height: 0; }
-          window#waybar { background: rgba(246, 246, 246, 0.82); color: #1d1d1f; }
+          window#waybar { background: rgba(246, 246, 246, 0.35); color: #1d1d1f; }
           #custom-system { font-size: 16px; padding: 0 12px; margin-left: 6px; }
-          #window { font-weight: 700; padding: 0 8px; }
           #workspaces { margin-right: 10px; }
           #workspaces button { padding: 0 6px; margin: 4px 1px; border-radius: 5px; color: #6e6e73; }
           #workspaces button.focused { background: rgba(0, 0, 0, 0.12); color: #1d1d1f; }
@@ -235,7 +226,7 @@
       '';
 
       xdg.configFile."nwg-dock/style.css".text = ''
-        window { background: rgba(245, 245, 245, 0.85); border-radius: 12px 12px 0 0; }
+        window { background: rgba(245, 245, 245, 0.85); border-radius: 0 12px 12px 0; }
         #box { padding: 4px; }
         button, image { background: none; border: none; box-shadow: none; }
         button { padding: 4px; margin: 0 2px; }
@@ -258,6 +249,8 @@
         gaps outer 0
         default_border pixel 2
         corner_radius 12
+        # Frosted glass, so the see-through menu bar stays readable
+        layer_effects "waybar" blur enable
         focus_follows_mouse no
         focus_wrapping no
         mouse_warping none
