@@ -80,7 +80,7 @@
       dock = pkgs.writeShellScript "sway-dock" ''
         mkdir -p "$HOME/.cache"
         printf '%s\n' ${lib.escapeShellArgs pins} > "$HOME/.cache/nwg-dock-pinned"
-        exec ${lib.getExe nwg-dock} -p left -x -l bottom -i 40 -nows -lp start -c ${lib.getExe pkgs.fuzzel}
+        exec ${lib.getExe nwg-dock} -p left -x -l bottom -i 40 -nows -lp start -c ${launcher} ${lib.optionalString (config.sway.dockOutput != null) "-o ${config.sway.dockOutput}"}
       '';
 
       # The menu under the power icon at the left of the bar
@@ -132,8 +132,23 @@
           bindsym $alt+Shift+${key} move container to workspace number ${toString number}
         '')
         workspaceKeys;
+      # Every way of opening the launcher goes through this
+      launcher = pkgs.writeShellScript "launcher" ''
+        exec ${lib.getExe pkgs.rofi} -show drun
+      '';
+
     in
     {
+      # Which monitor the dock goes on; hosts set this
+      imports = [
+        {
+          options.sway.dockOutput = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+          };
+        }
+      ];
+
       # Laid out like the macOS menu bar
       programs.waybar = {
         enable = true;
@@ -142,8 +157,8 @@
           layer = "top";
           height = 28;
           spacing = 4;
-          modules-left = [ "custom/system" ];
-          modules-right = [ "sway/workspaces" "tray" "network" "pulseaudio" "custom/notifications" "custom/search" "clock" ];
+          modules-left = [ "custom/system" "memory" ];
+          modules-right = [ "sway/workspaces" "tray" "network" "pulseaudio" "custom/notifications" "clock" ];
           "custom/system" = {
             format = "󰐥";
             tooltip = false;
@@ -152,6 +167,13 @@
             menu-actions = lib.listToAttrs (map
               (item: lib.nameValuePair item.id item.action)
               (lib.filter (item: item != null) systemMenu));
+          };
+          # One bar, so list the other monitor's workspaces on it too
+          "sway/workspaces".all-outputs = true;
+          memory = {
+            interval = 5;
+            format = "󰍛  {used:0.1f} GB";
+            tooltip-format = "{used:0.1f} of {total:0.1f} GB used ({percentage}%)";
           };
           tray = {
             icon-size = 16;
@@ -188,11 +210,6 @@
             tooltip-format = "Volume {volume}%";
             on-click = lib.getExe pkgs.pavucontrol;
           };
-          "custom/search" = {
-            format = "";
-            tooltip = false;
-            on-click = lib.getExe pkgs.fuzzel;
-          };
           clock = {
             format = "{:%a %b %e  %I:%M %p}";
             tooltip-format = "<tt>{calendar}</tt>";
@@ -206,7 +223,7 @@
           #workspaces button { padding: 0 6px; margin: 4px 1px; border-radius: 5px; color: #6e6e73; }
           #workspaces button.focused { background: rgba(0, 0, 0, 0.12); color: #1d1d1f; }
           #workspaces button.urgent { background: #ff3b30; color: #ffffff; }
-          #tray, #network, #pulseaudio, #custom-notifications, #custom-search { padding: 0 8px; }
+          #memory, #tray, #network, #pulseaudio, #custom-notifications { padding: 0 8px; }
           #custom-system, #network, #pulseaudio, #custom-notifications { font-size: 16px; }
           #clock { font-weight: 500; padding: 0 14px 0 8px; }
           menu { background: #f6f6f6; color: #1d1d1f; border: 1px solid #d1d1d6; border-radius: 8px; padding: 5px; }
@@ -219,10 +236,38 @@
       # The network icon opens a list of networks in the launcher
       xdg.configFile."networkmanager-dmenu/config.ini".text = ''
         [dmenu]
-        dmenu_command = ${lib.getExe pkgs.fuzzel} --dmenu
+        dmenu_command = ${lib.getExe pkgs.rofi} -dmenu -i
 
         [dmenu_passphrase]
         obscure = True
+      '';
+
+      # The launcher, styled after Spotlight
+      xdg.configFile."rofi/config.rasi".text = ''
+        configuration {
+          show-icons: true;
+          icon-theme: "elementary";
+          drun-display-format: "{name}";
+          display-drun: "";
+          matching: "fuzzy";
+          sort: true;
+        }
+        /* Start from a blank theme, not rofi's built-in one */
+        @theme "/dev/null"
+        * { font: "Inter 13"; background-color: transparent; text-color: #1d1d1f; margin: 0; padding: 0; spacing: 0; }
+        window { width: 620px; location: north; anchor: north; y-offset: 18%;
+                 background-color: rgba(246, 246, 246, 0.80); border-radius: 16px;
+                 border: 1px; border-color: rgba(0, 0, 0, 0.12); }
+        mainbox { children: [ inputbar, listview ]; }
+        inputbar { children: [ entry ]; padding: 18px 22px; }
+        entry { font: "Inter 18"; placeholder: "Search"; placeholder-color: #8e8e93;
+                text-color: #1d1d1f; cursor-color: #1d1d1f; cursor-width: 2px; }
+        listview { lines: 7; fixed-height: false; dynamic: true; padding: 0 10px 10px 10px; scrollbar: false; }
+        element { padding: 9px 12px; spacing: 12px; border-radius: 9px; children: [ element-icon, element-text ]; }
+        element selected { background-color: #007aff; }
+        element-icon { size: 28px; }
+        element-text { vertical-align: 0.5; text-color: inherit; }
+        element selected { text-color: #ffffff; }
       '';
 
       xdg.configFile."nwg-dock/style.css".text = ''
@@ -241,16 +286,31 @@
         input type:pointer natural_scroll enabled
         input type:touchpad natural_scroll enabled
 
-        # AeroSpace's accordion is closest to tabs. Its 10px gaps apply between
-        # windows and at screen edges, which "inner" alone does in Sway.
-        workspace_layout tabbed
+        # Windows tile side by side; alt-comma switches to tabs, standing in for
+        # AeroSpace's accordion. Its 10px gaps apply between windows and at screen
+        # edges, which "inner" alone does in Sway.
         default_orientation auto
         gaps inner 10
         gaps outer 0
-        default_border pixel 2
+        default_border none
+        default_floating_border none
         corner_radius 12
+
+        # Tabs: light, like the menu bar and dock
+        font pango:Inter 10
+        title_align center
+        titlebar_border_thickness 0
+        titlebar_padding 12 7
+        titlebar_separator disable
+        # class                 border  background text    indicator child_border
+        client.focused          #ffffff #ffffff    #1d1d1f #ffffff   #ffffff
+        client.focused_inactive #ececef #ececef    #1d1d1f #ececef   #ececef
+        client.focused_tab_title #ececef #ececef   #1d1d1f
+        client.unfocused        #d4d4d9 #d4d4d9    #6e6e73 #d4d4d9   #d4d4d9
+        client.urgent           #ff3b30 #ff3b30    #ffffff #ff3b30   #ff3b30
         # Frosted glass, so the see-through menu bar stays readable
         layer_effects "waybar" blur enable
+        layer_effects "rofi" blur enable
         focus_follows_mouse no
         focus_wrapping no
         mouse_warping none
@@ -286,7 +346,7 @@
 
         # What macOS would otherwise provide
         bindsym $alt+t exec ${lib.getExe pkgs.ghostty} +new-window
-        bindsym $cmd+space exec ${lib.getExe pkgs.fuzzel}
+        bindsym $cmd+space exec ${launcher}
         bindsym $alt+Shift+q kill
         bindsym $alt+Shift+f fullscreen toggle
         bindsym $alt+Shift+space floating toggle
