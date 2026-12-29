@@ -16,6 +16,7 @@
       config.flake.modules.nixos.claude-code
       config.flake.modules.nixos.ghostty
       config.flake.modules.nixos.git
+      config.flake.modules.nixos.bash
       config.flake.modules.nixos.herdr
       config.flake.modules.nixos.python
       config.flake.modules.nixos.rust
