@@ -1,7 +1,7 @@
 { config, ... }:
 
 let
-  skillSource = ../skills/rebuild/SKILL.md;
+  skillSource = ../agents/skills/rebuild/SKILL.md;
 in
 {
   flake.modules.homeManager.rebuild = {
@@ -21,6 +21,9 @@ in
     environment.systemPackages = [
       (pkgs.writeShellScriptBin "rebuild" ''
         exec /etc/nixos/rebuild.sh "$@"
+      '')
+      (pkgs.writeShellScriptBin "rebuild-dotfiles" ''
+        exec /etc/nixos/rebuild-dotfiles.sh "$@"
       '')
     ];
 

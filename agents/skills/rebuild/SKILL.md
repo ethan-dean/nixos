@@ -28,8 +28,8 @@ Use this procedure whenever applying changes to `/etc/nixos`.
    ```
    - `-s` / `--skip-vi` skips opening `vi .` and uses the changes already on disk.
    - `-n` / `--no-flake-update` declines the `nix flake update` prompt automatically.
-   - `rebuild.sh` handles checking for changes to `.nix` files, `rebuild.sh`, or `skills/`, optional `alejandra` formatting, printing a `git diff -U0` of those paths, `git add -A`, silent rebuild to `/tmp/nixos-switch.log`, colored error-only output on failure (without committing), committing `"Config <gen> <YYYY-MM-DD> <HH:MM:SS>"` and pushing on success, and `notify-send`.
+   - `rebuild.sh` handles checking for changes to `.nix` files, `rebuild.sh`, `rebuild-dotfiles.sh`, or `agents/`, optional `alejandra` formatting, printing a `git diff -U0` of those paths, `git add -A`, silent rebuild to `/tmp/nixos-switch.log`, colored error-only output on failure (without committing), committing `"Config <gen> <YYYY-MM-DD> <HH:MM:SS>"` and pushing on success, and `notify-send`.
 3. If `rebuild -s -n` fails:
    - Fix the reported error lines (check `/tmp/nixos-switch.log` if more context is needed) and re-run `rebuild -s -n`.
    - If `sudo` prompts for a password in a non-interactive session, stop and ask the user to run `rebuild -s -n` in their terminal.
-4. Do **not** edit `flake.lock` or run `nix flake update`. The user updates flake inputs through the prompt at the end of a manual `rebuild`.
+4. Do **not** edit `flake.lock` or run `nix flake update`. The user updates flake inputs through the prompt at the end of a manual `rebuild`. The exception: when the user asks to update their dotfiles, run `rebuild-dotfiles`, which updates only the `dotfiles` input, switches, commits, and pushes.

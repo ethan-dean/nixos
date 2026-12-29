@@ -8,7 +8,7 @@ CONFIG_DIR="/etc/nixos"
 LOG_FILE="/tmp/nixos-switch.log"
 # Paths that trigger a rebuild when changed (flake.lock is deliberately left
 # out: it is only updated by the flake update prompt at the end of this script)
-WATCHED_PATHS=('*.nix' 'rebuild.sh' 'skills/')
+WATCHED_PATHS=('*.nix' 'rebuild.sh' 'rebuild-dotfiles.sh' 'agents/')
 SKIP_VI=false
 NO_FLAKE_UPDATE=false
 
