@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Based on https://gist.github.com/0atman/1a5133b842f929ba4c1e195ee67599d5
-# Edits /etc/nixos in vi, formats (if alejandra is installed), rebuilds the
-# flake, and commits changes to git on a successful build.
+# Pulls what other hosts pushed, edits /etc/nixos in vi, formats (if alejandra is
+# installed), rebuilds the flake, and commits and pushes on a successful build.
 set -euo pipefail
 
 CONFIG_DIR="/etc/nixos"
@@ -39,35 +39,75 @@ done
 pushd "$CONFIG_DIR" > /dev/null
 trap 'popd > /dev/null' EXIT
 
+# Exists while pulled commits haven't been switched to yet, so that a failed
+# rebuild is retried even with no local changes
+PENDING=$(git rev-parse --git-path rebuild-pending)
+
+check_conflicts() {
+  if [[ -n $(git ls-files --unmerged) ]]; then
+    echo "Uncommitted changes conflict with what was pulled:" >&2
+    git diff --name-only --diff-filter=U >&2
+    echo "Fix the conflict markers, 'git add' those files, then run rebuild again." >&2
+    exit 1
+  fi
+}
+
+# Rebases local commits and uncommitted changes onto what other hosts pushed
+sync_remote() {
+  if ! git fetch --quiet; then
+    echo "Warning: couldn't reach the git remote; continuing with the local copy." >&2
+    return 0
+  fi
+
+  # Nothing new upstream
+  if git merge-base --is-ancestor '@{upstream}' HEAD; then
+    return 0
+  fi
+
+  echo "Pulling changes from the remote..."
+  if ! git -c advice.mergeConflict=false rebase --quiet --autostash '@{upstream}'; then
+    git rebase --abort 2> /dev/null || true
+    echo "Couldn't rebase onto the remote (see above). Sort it out with 'git pull --rebase'." >&2
+    exit 1
+  fi
+  touch "$PENDING"
+  # An autostash that doesn't apply cleanly still exits successfully
+  check_conflicts
+}
+
+sync_remote
+
 # Open /etc/nixos in vi unless skipped
 if [[ "$SKIP_VI" == false ]]; then
   vi .
 fi
 
-# Early return if no watched files were modified or added
-if git diff --quiet -- "${WATCHED_PATHS[@]}" \
-  && git diff --cached --quiet -- "${WATCHED_PATHS[@]}" \
-  && [ -z "$(git ls-files --others --exclude-standard -- "${WATCHED_PATHS[@]}")" ]; then
+check_conflicts
+
+# Were any watched files modified or added?
+if ! git diff --quiet -- "${WATCHED_PATHS[@]}" \
+  || ! git diff --cached --quiet -- "${WATCHED_PATHS[@]}" \
+  || [ -n "$(git ls-files --others --exclude-standard -- "${WATCHED_PATHS[@]}")" ]; then
+  # Autoformat .nix files if alejandra is installed
+  if command -v alejandra > /dev/null; then
+    alejandra . > /dev/null || {
+      echo "Formatting failed!"
+      exit 1
+    }
+  fi
+
+  # Show changes
+  git diff -U0 -- "${WATCHED_PATHS[@]}"
+
+  # Stage all changes so new dendritic modules are visible to the flake
+  git add -A
+elif [[ ! -f $PENDING ]]; then
   echo "No changes detected, exiting."
   exit 0
 fi
 
-# Autoformat .nix files if alejandra is installed
-if command -v alejandra > /dev/null; then
-  alejandra . > /dev/null || {
-    echo "Formatting failed!"
-    exit 1
-  }
-fi
-
-# Show changes
-git diff -U0 -- "${WATCHED_PATHS[@]}"
-
-# Stage all changes so new dendritic modules are visible to the flake
-git add -A
-
-rebuild_and_commit() {
-  local label="${1:-NixOS}"
+switch_system() {
+  local label="$1"
   echo "${label} Rebuilding..."
 
   # Rebuild and log output; on failure, print only colored error lines and exit without committing
@@ -80,17 +120,33 @@ rebuild_and_commit() {
     fi
     exit 1
   fi
+  rm -f "$PENDING"
+}
 
-  # Get version number and timestamp for the commit message
-  local timestamp gen
-  timestamp=$(date '+%Y-%m-%d %H:%M:%S')
-  gen=$(nixos-rebuild list-generations | awk '/current|True/ {print $1; exit}')
-  gen="${gen:-unknown}"
+rebuild_and_commit() {
+  local label="${1:-NixOS}"
+  switch_system "$label"
 
-  # Commit and push changes on successful build
-  git commit -m "Config ${gen} ${timestamp}"
-  if ! git push; then
-    echo "Warning: git push failed (commit saved locally)." >&2
+  # Commit changes on successful build. There are none if it was only pulled
+  # commits that needed switching to
+  if ! git diff --cached --quiet; then
+    # Get version number and timestamp for the commit message
+    local timestamp gen
+    timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+    gen=$(nixos-rebuild list-generations | awk '/current|True/ {print $1; exit}')
+    gen="${gen:-unknown}"
+    git commit -m "Config ${gen} ${timestamp}"
+  fi
+
+  # Push this commit, and any whose push failed before
+  if [[ -n $(git rev-list '@{upstream}..HEAD') ]] && ! git push; then
+    # Another host may have pushed during the build: pull, and switch again if
+    # that brought anything in
+    sync_remote
+    if [[ -f $PENDING ]]; then
+      switch_system "$label"
+    fi
+    git push || echo "Warning: git push failed (commit saved locally)." >&2
   fi
 
   # Send desktop notification if notify-send is available
