@@ -3,7 +3,9 @@
 let
   # Shared by NixOS and nix-darwin hosts (Apple Silicon only on macOS)
   herdr = { pkgs, ... }: {
-    environment.systemPackages = [ pkgs.herdr-desktop ];
+    # herdr-core is already what the app runs. Installing it puts "hc" on the path,
+    # where Herdr's phone app looks for it over SSH
+    environment.systemPackages = [ pkgs.herdr-desktop pkgs.herdr-core ];
     home-manager.sharedModules = [ config.flake.modules.homeManager.herdr ];
   };
 in
