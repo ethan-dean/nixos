@@ -8,7 +8,7 @@ CONFIG_DIR="/etc/nixos"
 LOG_FILE="/tmp/nixos-switch.log"
 # Paths that trigger a rebuild when changed (flake.lock is deliberately left
 # out: it is only updated by the flake update prompt at the end of this script)
-WATCHED_PATHS=('*.nix' 'rebuild.sh' 'rebuild-dotfiles.sh' 'agents/')
+WATCHED_PATHS=('*.nix' 'rebuild.sh' 'rebuild-dotfiles.sh' 'git-sync.sh' 'agents/')
 SKIP_VI=false
 NO_FLAKE_UPDATE=false
 
@@ -39,9 +39,7 @@ done
 pushd "$CONFIG_DIR" > /dev/null
 trap 'popd > /dev/null' EXIT
 
-# Exists while pulled commits haven't been switched to yet, so that a failed
-# rebuild is retried even with no local changes
-PENDING=$(git rev-parse --git-path rebuild-pending)
+source ./git-sync.sh
 
 check_conflicts() {
   if [[ -n $(git ls-files --unmerged) ]]; then
@@ -52,30 +50,20 @@ check_conflicts() {
   fi
 }
 
-# Rebases local commits and uncommitted changes onto what other hosts pushed
-sync_remote() {
-  if ! git fetch --quiet; then
+# An unreachable remote doesn't stop a rebuild; conflicting commits do
+pull() {
+  local status=0
+  sync_remote || status=$?
+  if ((status == 1)); then
     echo "Warning: couldn't reach the git remote; continuing with the local copy." >&2
-    return 0
-  fi
-
-  # Nothing new upstream
-  if git merge-base --is-ancestor '@{upstream}' HEAD; then
-    return 0
-  fi
-
-  echo "Pulling changes from the remote..."
-  if ! git -c advice.mergeConflict=false rebase --quiet --autostash '@{upstream}'; then
-    git rebase --abort 2> /dev/null || true
-    echo "Couldn't rebase onto the remote (see above). Sort it out with 'git pull --rebase'." >&2
+  elif ((status != 0)); then
     exit 1
   fi
-  touch "$PENDING"
-  # An autostash that doesn't apply cleanly still exits successfully
+  # An autostash that doesn't apply cleanly still counts as a successful rebase
   check_conflicts
 }
 
-sync_remote
+pull
 
 # Open /etc/nixos in vi unless skipped
 if [[ "$SKIP_VI" == false ]]; then
@@ -142,7 +130,7 @@ rebuild_and_commit() {
   if [[ -n $(git rev-list '@{upstream}..HEAD') ]] && ! git push; then
     # Another host may have pushed during the build: pull, and switch again if
     # that brought anything in
-    sync_remote
+    pull
     if [[ -f $PENDING ]]; then
       switch_system "$label"
     fi

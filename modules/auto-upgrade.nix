@@ -1,5 +1,10 @@
 { config, ... }:
 
+let
+  # The only host that upgrades, even if others import this. They get its
+  # flake.lock when they next rebuild; two upgrading would conflict over it
+  upgradeHost = "ethan-home-pc";
+in
 {
   flake.modules.nixos.auto-upgrade = {
     # Keep 30 days of old system versions to roll back to
@@ -16,7 +21,7 @@
 
   # A user service, so it can use deane's git key and send notifications. It
   # relies on the passwordless nixos-rebuild rule in rebuild.nix.
-  flake.modules.homeManager.auto-upgrade = { pkgs, osConfig, ... }:
+  flake.modules.homeManager.auto-upgrade = { pkgs, lib, osConfig, ... }:
     let
       upgrade = pkgs.writeShellApplication {
         name = "auto-upgrade";
@@ -49,6 +54,11 @@
             exit 0
           fi
 
+          # Start from what other hosts pushed
+          # shellcheck source=/dev/null
+          source ./git-sync.sh
+          sync_remote || { failed "Upgrade skipped: couldn't pull from git"; exit 1; }
+
           # Until the new lock file is committed, any exit puts the old one back
           restore() {
             git checkout --quiet -- flake.lock
@@ -57,21 +67,25 @@
           trap restore EXIT
 
           nix flake update
-          if git diff --quiet -- flake.lock; then
-            trap - EXIT
-          else
+          # Build if there is a new lock file, or pulled commits not built yet
+          if ! git diff --quiet -- flake.lock || [[ -f $PENDING ]]; then
             /run/wrappers/bin/sudo /run/current-system/sw/bin/nixos-rebuild boot --flake .
-            git commit --quiet -m "Auto upgrade $(date '+%Y-%m-%d %H:%M:%S')" -- flake.lock
-            trap - EXIT
+            rm -f "$PENDING"
+            if ! git diff --quiet -- flake.lock; then
+              git commit --quiet -m "Auto upgrade $(date '+%Y-%m-%d %H:%M:%S')" -- flake.lock
+            fi
             notify "System upgraded" "Reboot to start using the new version."
           fi
+          trap - EXIT
 
-          # Also retries a push that failed last time
-          git push --quiet || failed "Upgraded, but git push failed"
+          # Also retries a push that failed last time. If another host pushed
+          # during the build, pull and try once more
+          git push --quiet || { sync_remote && git push --quiet; } \
+            || failed "Upgraded, but git push failed"
         '';
       };
     in
-    {
+    lib.mkIf (osConfig.networking.hostName == upgradeHost) {
       systemd.user.services.auto-upgrade = {
         Unit.Description = "Update flake inputs and build the next boot's system";
         Service = {

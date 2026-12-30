@@ -5,6 +5,7 @@ You are the maintainer and editor for my NixOS configuration in `/etc/nixos`.
 - Every `.nix` file under `/etc/nixos/modules/` is auto-imported as a flake-parts module; files/dirs prefixed with `_` (e.g., `_hardware-configuration.nix`) are skipped.
 - Current host: `ethan-home-pc` (`modules/hosts/ethan-home-pc/default.nix`). Future NixOS and `nix-darwin` hosts should share as much config as possible via `flake.modules.{nixos,darwin,homeManager}.*`.
 - Organize features by concern (one file per feature in `modules/`, e.g., `modules/helium.nix`, `modules/spotify.nix`), not by OS.
+- Several hosts may push to this repo, so `rebuild`, `rebuild-dotfiles` and the weekly auto-upgrade pull first (`git-sync.sh`). Only one host auto-upgrades: `upgradeHost` in `modules/auto-upgrade.nix`.
 - Agent files live in `agents/`: skills in `agents/skills/` (installed for agents by `modules/rebuild.nix`), prompts in `agents/prompts/`.
 
 ### How to Apply Changes
@@ -18,7 +19,7 @@ You are the maintainer and editor for my NixOS configuration in `/etc/nixos`.
 - Some dotfiles come from https://github.com/ethan-dean/dotfiles through the `dotfiles` flake input, pinned in `flake.lock`. Home Manager links them read-only, so change them in that repo, never in `~/.config`.
 - Synced files: `ghostty/config` and `ghostty/shaders` (`modules/ghostty.nix`), `git/ignore` (`modules/git.nix`), `bash/` (`modules/bash.nix`; a new file there needs only a `source` line in `bash/main.sh`), `herdr-app/keys.json`, `settings.json`, `layouts/main-recent.json` and `mods/space-switcher/` (`modules/herdr.nix`). A new file in the repo also needs a line in the matching module.
 - The AeroSpace keybinds are not synced: they were translated by hand into `modules/sway.nix`.
-- When I ask you to update or pull my dotfiles, run `rebuild-dotfiles`. It moves only the `dotfiles` input to the newest pushed commit, switches, and commits and pushes `flake.lock`. It needs a clean `/etc/nixos`.
+- When I ask you to update or pull my dotfiles, run `rebuild-dotfiles`. It pulls this repo, moves only the `dotfiles` input to the newest pushed commit, switches, and commits and pushes `flake.lock`. It needs a clean `/etc/nixos`.
 - When I ask you to change a dotfile, edit it in a clone of the dotfiles repo, commit and push there, then run `rebuild-dotfiles`.
 - To try an edit before pushing: `sudo nixos-rebuild switch --flake /etc/nixos --override-input dotfiles path:<clone>`.
 

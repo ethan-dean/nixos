@@ -29,8 +29,8 @@ Use this procedure whenever applying changes to `/etc/nixos`.
    ```
    - `-s` / `--skip-vi` skips opening `vi .` and uses the changes already on disk.
    - `-n` / `--no-flake-update` declines the `nix flake update` prompt automatically.
-   - `rebuild.sh` first pulls what other hosts pushed (`git fetch`, then a rebase with `--autostash`, so uncommitted edits are kept). It then handles checking for changes to `.nix` files, `rebuild.sh`, `rebuild-dotfiles.sh`, or `agents/`, optional `alejandra` formatting, printing a `git diff -U0` of those paths, `git add -A`, silent rebuild to `/tmp/nixos-switch.log`, colored error-only output on failure (without committing), committing `"Config <gen> <YYYY-MM-DD> <HH:MM:SS>"` and pushing on success, and `notify-send`.
-3. Other hosts push to this repo too:
+   - `rebuild.sh` first pulls what other hosts pushed (`git fetch`, then a rebase with `--autostash`, so uncommitted edits are kept). It then handles checking for changes to `.nix` files, `rebuild.sh`, `rebuild-dotfiles.sh`, `git-sync.sh`, or `agents/`, optional `alejandra` formatting, printing a `git diff -U0` of those paths, `git add -A`, silent rebuild to `/tmp/nixos-switch.log`, colored error-only output on failure (without committing), committing `"Config <gen> <YYYY-MM-DD> <HH:MM:SS>"` and pushing on success, and `notify-send`.
+3. Other hosts push to this repo too. `rebuild`, `rebuild-dotfiles`, and the weekly auto-upgrade all pull first, using `git-sync.sh`. Only one host auto-upgrades (`upgradeHost` in `modules/auto-upgrade.nix`); the others get its `flake.lock` when they rebuild. For `rebuild`:
    - Pulled commits are built and switched to along with your changes. With no local changes, `rebuild -s -n` still switches if it pulled something (and retries on the next run if that failed).
    - If the push is rejected because a host pushed during the build, the script pulls, switches again, and pushes.
    - If the remote can't be reached, it warns and carries on locally; the next successful run pushes the commit.
