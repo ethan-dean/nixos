@@ -26,6 +26,7 @@
       config.flake.modules.nixos.nats
       config.flake.modules.nixos.nix-ld
       config.flake.modules.nixos.docker
+      config.flake.modules.nixos.tailscale
       config.flake.modules.nixos.rebuild
       config.flake.modules.nixos.auto-upgrade
 
